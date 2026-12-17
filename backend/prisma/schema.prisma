@@ -1,0 +1,179 @@
+
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  importFileExtension = "ts"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum PeranPengguna {
+  MASYARAKAT
+  ADMIN
+
+  @@map("peran_pengguna")
+}
+
+enum StatusPermohonanSurat {
+  MENUNGGU
+  DIPROSES
+  DISETUJUI
+  DITOLAK
+  SELESAI
+
+  @@map("status_permohonan_surat")
+}
+
+enum StatusPengaduan {
+  MENUNGGU
+  DIPROSES
+  SELESAI
+  DITOLAK
+
+  @@map("status_pengaduan")
+}
+
+enum StatusPermohonanAmbulans {
+  MENUNGGU
+  DIKONFIRMASI
+  DALAM_PERJALANAN
+  SELESAI
+  DITOLAK
+
+  @@map("status_permohonan_ambulans")
+}
+
+// ========================================
+// 1. PENGGUNA
+// ========================================
+
+model Pengguna {
+  id             String        @id @default(uuid()) @db.Uuid
+  nama           String
+  email          String        @unique
+  kataSandiHash  String        @map("kata_sandi_hash")
+  peran          PeranPengguna @default(MASYARAKAT)
+  statusAktif    Boolean       @default(true) @map("status_aktif")
+
+  dataWarga          DataWarga?
+  permohonanSurat    PermohonanSurat[]
+  pengaduan          Pengaduan[]
+  permohonanAmbulans PermohonanAmbulans[]
+  informasiDesa      InformasiDesa[]
+
+  dibuatPada     DateTime @default(now()) @map("dibuat_pada")
+  diperbaruiPada DateTime @updatedAt @map("diperbarui_pada")
+
+  @@map("pengguna")
+}
+
+// ========================================
+// 2. DATA WARGA
+// ========================================
+
+model DataWarga {
+  id             String    @id @default(uuid()) @db.Uuid
+  penggunaId     String    @unique @db.Uuid @map("pengguna_id")
+  nik            String?   @unique
+  nomorHp        String?   @map("nomor_hp")
+  alamat         String?
+  tempatLahir    String?   @map("tempat_lahir")
+  tanggalLahir   DateTime? @db.Date @map("tanggal_lahir")
+  jenisKelamin   String?   @map("jenis_kelamin")
+
+  pengguna Pengguna @relation(fields: [penggunaId], references: [id], onDelete: Cascade)
+
+  dibuatPada     DateTime @default(now()) @map("dibuat_pada")
+  diperbaruiPada DateTime @updatedAt @map("diperbarui_pada")
+
+  @@map("data_warga")
+}
+
+// ========================================
+// 3. PERMOHONAN SURAT
+// ========================================
+
+model PermohonanSurat {
+  id             String                 @id @default(uuid()) @db.Uuid
+  penggunaId     String                 @db.Uuid @map("pengguna_id")
+  jenisSurat     String                 @map("jenis_surat")
+  keperluan      String
+  status         StatusPermohonanSurat  @default(MENUNGGU)
+  catatanAdmin   String?                @map("catatan_admin")
+  fileSurat      String?                @map("file_surat")
+
+  pengguna Pengguna @relation(fields: [penggunaId], references: [id])
+
+  dibuatPada     DateTime @default(now()) @map("dibuat_pada")
+  diperbaruiPada DateTime @updatedAt @map("diperbarui_pada")
+
+  @@map("permohonan_surat")
+}
+
+// ========================================
+// 4. PENGADUAN
+// ========================================
+
+model Pengaduan {
+  id             String          @id @default(uuid()) @db.Uuid
+  penggunaId     String          @db.Uuid @map("pengguna_id")
+  judul          String
+  deskripsi      String
+  lokasi         String?
+  foto           String?
+  status         StatusPengaduan @default(MENUNGGU)
+  tanggapanAdmin String?         @map("tanggapan_admin")
+
+  pengguna Pengguna @relation(fields: [penggunaId], references: [id])
+
+  dibuatPada     DateTime @default(now()) @map("dibuat_pada")
+  diperbaruiPada DateTime @updatedAt @map("diperbarui_pada")
+
+  @@map("pengaduan")
+}
+
+// ========================================
+// 5. INFORMASI DESA
+// ========================================
+
+model InformasiDesa {
+  id             String   @id @default(uuid()) @db.Uuid
+  penggunaId     String   @db.Uuid @map("pengguna_id")
+  judul          String
+  isi            String
+  gambar         String?
+  tanggalTerbit  DateTime @default(now()) @map("tanggal_terbit")
+  statusPublikasi Boolean @default(true) @map("status_publikasi")
+
+  pengguna Pengguna @relation(fields: [penggunaId], references: [id])
+
+  dibuatPada     DateTime @default(now()) @map("dibuat_pada")
+  diperbaruiPada DateTime @updatedAt @map("diperbarui_pada")
+
+  @@map("informasi_desa")
+}
+
+// ========================================
+// 6. PERMOHONAN AMBULANS
+// ========================================
+
+model PermohonanAmbulans {
+  id             String                     @id @default(uuid()) @db.Uuid
+  penggunaId     String                     @db.Uuid @map("pengguna_id")
+  namaPemohon    String                     @map("nama_pemohon")
+  nomorHp        String                     @map("nomor_hp")
+  alamatJemput   String                     @map("alamat_jemput")
+  alamatTujuan   String?                    @map("alamat_tujuan")
+  jenisKeperluan String                     @map("jenis_keperluan")
+  keterangan     String?
+  status         StatusPermohonanAmbulans   @default(MENUNGGU)
+
+  pengguna Pengguna @relation(fields: [penggunaId], references: [id])
+
+  dibuatPada     DateTime @default(now()) @map("dibuat_pada")
+  diperbaruiPada DateTime @updatedAt @map("diperbarui_pada")
+
+  @@map("permohonan_ambulans")
+}
